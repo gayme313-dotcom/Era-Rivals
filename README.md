@@ -31,6 +31,12 @@ Open `manager.html` directly or choose a sport from the Legends homepage.
 
 The match engine uses team ratings, lineup choices, chemistry, morale, fatigue, tactics and matchday decisions. Results and ratings are original game simulations, not official league statistics.
 
+## Youth football recruiting prototype
+
+- Open `recruiting-center.html` from Classic Careers → Recruiting Center.
+- The first prototype includes a fictional high-school prospect board, individual game-by-game stat reports, attend-game and scout-trip actions, progressive evaluation ranges, interviews, scholarship offers, program interest, and local browser saves.
+- This is a playable prototype, not a complete historical recruiting database. Prospect identities and simulated results are fictional; no Supabase sync is connected yet.
+
 ## Other game modes
 
 - The Legends homepage is a visual-first sports portal with four image-led sport cards, a continue-career shortcut and news pulled from actual saved universe events.
