@@ -9,7 +9,7 @@ const SCHOOLS=[
  {id:'metro',name:'Metro University',city:'New York, NY',prestige:92,colors:['#e68ca4','#321b2b']}
 ];
 const SEED=[
- ['Jalen Brooks','QB','Miami, FL',4,'Coastal High'],['Mateo Rivera','WR','San Juan, PR',3,'Baldwin Prep'],['Darius King','RB','Atlanta, GA',5,'Peachtree Academy'],['Noah Bennett','CB','Tampa, FL',3,'Bayview High'],['Isaiah Coleman','LB','Dallas, TX',4,'Northside'],['Kai Thompson','WR','Orlando, FL',2,'Lakeview High'],['Andre Walker','DL','Houston, TX',4,'Westfield'],['Julian Santos','QB','San Juan, PR',3,'Central Catholic'],['Devin Parker','TE','Jacksonville, FL',2,'Riverside'],['Miles Carter','S','Charlotte, NC',3,'Queen City'],['Cameron Reed','OL','Phoenix, AZ',4,'Desert Ridge'],['Tyrese Morgan','RB','New Orleans, LA',2,'St. Augustine']
+ ['Jalen Brooks','QB','Miami, FL',4,'Coastal High'],['Mateo Rivera','WR','San Juan, PR',3,'Baldwin Prep'],['Darius King','RB','Atlanta, GA',5,'Peachtree Academy'],['Noah Bennett','CB','Tampa, FL',3,'Bayview High'],['Isaiah Coleman','LB','Dallas, TX',4,'Northside'],['Kai Thompson','WR','Orlando, FL',2,'Lakeview High'],['Andre Walker','DL','Houston, TX',4,'Westfield'],['Julian Santos','QB','San Juan, PR',3,'Central Catholic'],['Devin Parker','TE','Jacksonville, FL',2,'Riverside'],['Miles Carter','S','Charlotte, NC',3,'Queen City'],['Cameron Reed','OL','Phoenix, AZ',4,'Desert Ridge'],['Tyrese Morgan','RB','New Orleans, LA',2,'St. Augustine'],['Eli Foster','WR','Savannah, GA',1,'Harbor High'],['Luis Vega','CB','Ponce, PR',1,'South Coast Academy']
 ];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function makeProspect(row,i){
@@ -29,7 +29,8 @@ function prospect(id){return state.prospects.find(p=>p.id===id);}
 function gameStats(p,week){
  const form=(p.trueOverall-70)/12,base=p.position==='QB'?{passYds:155,td:1.2}:p.position==='RB'?{rushYds:62,td:.7}:p.position==='WR'||p.position==='TE'?{rec:4,recYds:58,td:.5}:{tackles:5,sacks:.3,int:.15};
  const variance=((week*7+p.id.charCodeAt(3)*3)%17)-8;
- const stat={week,opponent:['Central','West','North','South'][week%4]+' High',result:week%3===0?'W':'W',rating:clamp(Math.round(6.1+form*.25+variance*.09),4,10)};
+ const stat={week,opponent:['Central','West','North','South'][week%4]+' High',result:'',rating:clamp(Math.round(6.1+form*.25+variance*.09),4,10)};
+ stat.result=((p.trueOverall+week*7)%5)>=2?'W':'L';
  Object.keys(base).forEach(k=>stat[k]=Math.max(0,Math.round(base[k]+form*(k==='passYds'?7:k==='rushYds'?4:k==='recYds'?5: k==='tackles'?0.3:0.08)+variance*(k==='passYds'?3:k==='rushYds'?2:k==='recYds'?2:0.2))));
  if(p.position==='QB')stat.completions=clamp( Math.round(18+form*.7+variance*.3),5,40);
  if(p.position==='WR'||p.position==='TE')stat.targets=stat.rec+Math.max(1,Math.round(2+variance*.15));
