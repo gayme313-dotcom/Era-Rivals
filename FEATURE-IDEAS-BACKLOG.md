@@ -76,3 +76,13 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 - Integration impact (GitHub Pages, Supabase, authentication or other services)
 
 **Implementation status:** Dynamic player potential has a first implementation in `franchise-engine.js`, a player-detail display in `franchise-ui.js`, and four-sport regression coverage in `tests/franchise.test.cjs`. Its automated verification is pending. The other four selected items remain PLANNED / NOT VERIFIED.
+
+
+## ER-REC-01 — Youth football recruiting prototype
+
+**Status:** Prototype added on `era-rivals-next`; automated test added; CI verification pending.
+
+- Files: `recruiting-center.html`, `recruiting-center.js`, `tests/recruiting-center.test.cjs`, `classic.html`.
+- Includes fictional high-school prospects, position/star filters, week-by-week simulated game statistics, attend-game reports, scout assignments, progressive attribute disclosure, interviews, scholarship offers, and program-interest tracking.
+- Data is local to the browser for this prototype. Supabase persistence, real historical youth data, live animated match viewing, multi-sport recruiting and complete coach conversations remain unimplemented.
+- Verification: `node --check recruiting-center.js` and `node tests/recruiting-center.test.cjs` required before marking complete.
