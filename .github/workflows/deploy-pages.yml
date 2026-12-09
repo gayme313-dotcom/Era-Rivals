@@ -2,7 +2,7 @@ name: Validate ERA RIVALS
 
 on:
   push:
-    branches: [main]
+    branches: [main, era-rivals-next]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,8 @@ jobs:
           node --check /tmp/draft-inline.js
           node --check draft-player-pools.js
           node --check manager.js
+          node --check recruiting-center.js
+          node tests/recruiting-center.test.cjs
           node --check living-league.js
           node --check universe-reset.js
           node --check team-rosters.js
