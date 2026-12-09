@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('recruiting-center.js','utf8');
+const store=new Map();
+const ctx={window:{},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},document:{getElementById:()=>null,addEventListener(){}},Math,Date,JSON,Array,Object,String,Number,console};
+vm.createContext(ctx);
+vm.runInContext(source,ctx);
+const api=ctx.window.ERRecruiting;
+assert(api,'recruiting API exposed');
+const s=api.freshState();
+assert.equal(s.prospects.length,12);
+assert(s.prospects.every(p=>p.id&&p.name&&p.position&&p.stars>=1&&p.stars<=5));
+const p=s.prospects[0],g=api.gameStats(p,1);
+assert.equal(g.week,1);assert(Number.isFinite(g.rating));
+const before=p.scoutLevel;api.report(p,g,'test scout');
+assert(p.scoutLevel>before);assert(p.evaluation.overallLow<=p.evaluation.overallHigh);
+assert.equal(p.notes.length,1);
+console.log('PASS recruiting prototype: prospect data, game reports, progressive evaluation');
