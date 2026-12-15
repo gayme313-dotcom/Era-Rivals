@@ -103,10 +103,10 @@ assert.equal(t.tickInjury(injuryProbe),false);assert.equal(injuryProbe.injured,1
 assert.equal(t.tickInjury(injuryProbe),true);assert.equal(injuryProbe.injured,0,'clearance occurs after exactly the missed games');
 for(const [sp,team] of [['nba','Boston Celtics'],['nfl','New England Patriots'],['mlb','Boston Red Sox'],['soccer','Real Madrid']]){
  t.setSport(sp);t.createSave({team,era:'current',games:8,playoffs:0});const s=t.getSave(),p=s.roster.find(x=>x.starter);
- p.injured=2;p.starter=true;const before=p.seasonStats.appearances;
- t.simAuto(s);assert.equal(p.injured,1,sp+' first missed game ticks down');assert.equal(p.seasonStats.appearances,before,sp+' injured player gets no first-game stats');
- t.simAuto(s);assert.equal(p.injured,0,sp+' clears after second missed game');assert.equal(p.seasonStats.appearances,before,sp+' injured player gets no second-game stats');
- t.simAuto(s);assert.equal(p.seasonStats.appearances,before+1,sp+' returns for the next game');
+ p.injured=2;p.starter=true;const before=p.games;
+ t.simAuto(s);assert.equal(p.injured,1,sp+' first missed game ticks down');assert.equal(p.games,before,sp+' injured player gets no first-game appearance');
+ t.simAuto(s);assert.equal(p.injured,0,sp+' clears after second missed game');assert.equal(p.games,before,sp+' injured player gets no second-game appearance');
+ t.simAuto(s);assert.equal(p.games,before+1,sp+' returns for the next game');
  const backup=JSON.parse(JSON.stringify(s));backup.roster[0].injured=2.9;backup.roster[1].injured=99;backup.roster[2].injured=-2;
  const restored=t.validateSave(backup);assert.equal(restored.roster[0].injured,2,sp+' legacy fractional injury is normalized');assert.equal(restored.roster[1].injured,10,sp+' oversized legacy injury is capped');assert.equal(restored.roster[2].injured,0,sp+' negative legacy injury is healed safely');
 }
