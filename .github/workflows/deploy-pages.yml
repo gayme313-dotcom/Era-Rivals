@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: era-rivals-validation
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
