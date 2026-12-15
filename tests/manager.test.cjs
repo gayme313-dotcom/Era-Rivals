@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const elements=new Map(),storage=new Map();const doc={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',className:'',value:'',hidden:false});return elements.get(id)},addEventListener(){},createElement(){return {click(){}}}};
 storage.set('era_rivals_universe_v2','old career');storage.set('era_rivals_pro_v1','old career');const context={document:doc,window:{},location:{search:'?sport=nfl'},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},URLSearchParams,console,setTimeout:()=>0,clearTimeout(){},confirm:()=>true,Blob,URL,Math};vm.createContext(context);
 for(const file of ['universe-reset.js','draft-player-pools.js','team-rosters.js','basketball-era-data.js','franchise-engine.js','living-league.js','franchise-ui.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context);
-const source=fs.readFileSync('manager.js','utf8').replace(/render\(\);\s*\}\)\(\);\s*$/,`globalThis.test={createSave,getSave,beginMatch,finishMatch,simAuto,simFive,simRest,prepareTeam,nextOpponent,teamPower,teamOvr,renderDashboard,renderRoster,renderTactics,renderTransactions,renderScouting,renderStandings,renderLegacy,renderMatchday,renderSaveCenter,validateSave,toggleStarter,tradePlayers,advanceSeason,autoLineup,rankedTeams,state,SPORT,TEAMS,STARTERS,PLAN,resolveTie,sameFranchise,clubRating,teamPayroll,playerPools,franchiseEnv,render,recordPlayerGameStats,mvpScore,renderRecords,makePromise,evaluatePromises,proposeTrade,counterTrade,acceptTrade,makeDraftPicks,ensureSeason,completeSeason,playerTradeValue,setSport:v=>sport=v,setPage:v=>page=v,readState};\n})();`);
+const source=fs.readFileSync('manager.js','utf8').replace(/render\(\);\s*\}\)\(\);\s*$/,`globalThis.test={createSave,getSave,beginMatch,finishMatch,simAuto,simFive,simRest,prepareTeam,nextOpponent,teamPower,teamOvr,renderDashboard,renderRoster,renderTactics,renderTransactions,renderScouting,renderStandings,renderLegacy,renderMatchday,renderSaveCenter,validateSave,normalizeInjuryGames,setInjury,tickInjury,toggleStarter,tradePlayers,advanceSeason,autoLineup,rankedTeams,state,SPORT,TEAMS,STARTERS,PLAN,resolveTie,sameFranchise,clubRating,teamPayroll,playerPools,franchiseEnv,render,recordPlayerGameStats,mvpScore,renderRecords,makePromise,evaluatePromises,proposeTrade,counterTrade,acceptTrade,makeDraftPicks,ensureSeason,completeSeason,playerTradeValue,setSport:v=>sport=v,setPage:v=>page=v,readState};\n})();`);
 vm.runInContext(source,context);const t=context.test;
 for(const sp of ['nba','nfl','mlb','soccer']){
  t.setSport(sp);for(const era of ['current','alltime'])for(const pos of t.SPORT[sp].positions){const pool=t.playerPools(pos,era);assert(pool.length>=100,sp+' '+era+' '+pos+' has 100+ players');assert(new Set(pool.map(p=>p.name.toLowerCase())).size>=100,sp+' '+era+' '+pos+' unique players');assert.strictEqual(t.playerPools(pos,era),pool,sp+' '+era+' '+pos+' pool is stable');}const team={nba:'Boston Celtics',nfl:'New England Patriots',mlb:'Boston Red Sox',soccer:'Real Madrid'}[sp];t.createSave({team,era:'current',manager:'Xavi'});const s=t.getSave();
@@ -89,6 +89,27 @@ for(const [sp,team] of [['nba','Boston Celtics'],['nfl','New England Patriots'],
  assert(t.renderMatchday(matchSave).includes('POSTGAME REPORT'),sp+' postgame report renders');
 }
 
+
+// Injury durations are whole missed games, safely bounded, and preserve legacy saves.
+assert.equal(t.normalizeInjuryGames(2.9),2,'fractional durations round down to whole games');
+assert.equal(t.normalizeInjuryGames(-4),0,'negative injury values normalize to healthy');
+assert.equal(t.normalizeInjuryGames(99),10,'corrupt injury values are capped at ten games');
+assert.equal(t.normalizeInjuryGames(Infinity),0,'non-finite injury values normalize to healthy');
+const injuryProbe={injured:0,starter:true};
+assert.equal(t.setInjury(injuryProbe,3.8),3,'injury setter uses whole games');
+assert.equal(injuryProbe.starter,false,'injury automatically removes the player from the starting lineup');
+assert.equal(t.tickInjury(injuryProbe),false);assert.equal(injuryProbe.injured,2);
+assert.equal(t.tickInjury(injuryProbe),false);assert.equal(injuryProbe.injured,1);
+assert.equal(t.tickInjury(injuryProbe),true);assert.equal(injuryProbe.injured,0,'clearance occurs after exactly the missed games');
+for(const [sp,team] of [['nba','Boston Celtics'],['nfl','New England Patriots'],['mlb','Boston Red Sox'],['soccer','Real Madrid']]){
+ t.setSport(sp);t.createSave({team,era:'current',games:8,playoffs:0});const s=t.getSave(),p=s.roster.find(x=>x.starter);
+ p.injured=2;p.starter=true;const before=p.seasonStats.appearances;
+ t.simAuto(s);assert.equal(p.injured,1,sp+' first missed game ticks down');assert.equal(p.seasonStats.appearances,before,sp+' injured player gets no first-game stats');
+ t.simAuto(s);assert.equal(p.injured,0,sp+' clears after second missed game');assert.equal(p.seasonStats.appearances,before,sp+' injured player gets no second-game stats');
+ t.simAuto(s);assert.equal(p.seasonStats.appearances,before+1,sp+' returns for the next game');
+ const backup=JSON.parse(JSON.stringify(s));backup.roster[0].injured=2.9;backup.roster[1].injured=99;backup.roster[2].injured=-2;
+ const restored=t.validateSave(backup);assert.equal(restored.roster[0].injured,2,sp+' legacy fractional injury is normalized');assert.equal(restored.roster[1].injured,10,sp+' oversized legacy injury is capped');assert.equal(restored.roster[2].injured,0,sp+' negative legacy injury is healed safely');
+}
 
 context.window.ERResetUniverse.reset();for(const sp of ['nba','nfl','mlb','soccer']){t.state.saves[sp]=[];t.state.active[sp]=null}
 assert.equal(storage.has('era_rivals_universe_v2'),false,'legacy front-office saves are cleared');
