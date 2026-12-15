@@ -104,7 +104,7 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 
 ## ER-INJ-01 — Injury and recovery reliability
 
-**Status:** Implementation and regression tests committed on `era-rivals-next`; automated verification pending.
+**Status:** Implemented and automated verification passed on `era-rivals-next` at commit `4ea1bca4a0449c51aa48f4dace50544b837ac994` (GitHub Actions run `49447034314`).
 
 - Standardized injury duration as whole missed games, clamped to a safe 0–10 game range.
 - Centralized injury application and recovery ticking in `manager.js`; injured players are removed from the starting lineup when an injury is applied.
@@ -114,4 +114,4 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 - Early-return setback risk is consumed only after the player actually appears; a bench player does not silently burn the risk check.
 - Regression coverage added to `tests/manager.test.cjs` for all four sports, exact missed-game timing, no stats while injured, safe legacy-save normalization, and injury boundaries.
 - Regression coverage added to `tests/franchise.test.cjs` for franchise injury normalization and one-time early-return setbacks.
-- Automated verification required: `node --check manager.js`, `node --check franchise-engine.js`, `node tests/manager.test.cjs`, and `node tests/franchise.test.cjs`.
+- Automated verification: GitHub Actions run `49447034314` completed successfully, including JavaScript syntax checks and the recruiting, ratings, franchise, manager, home and friends-client regression suites. The manager suite covers exact two-game recovery timing in NBA, NFL, MLB and soccer; the franchise suite covers normalization and early-return setback handling.
