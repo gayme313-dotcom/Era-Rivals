@@ -20,7 +20,27 @@ function writeStore(){try{rawSet.call(localStorage,STORE_KEY,JSON.stringify(stor
 function profiles(){return readJSON(PROFILE_KEY,{})}
 function activeSlot(sp){return (store.saves[sp]||[]).find(function(x){return x.id===store.active[sp]})||null}
 function getProfile(){return window.ERPro&&window.ERPro.getSport()===activeSport?window.ERPro.getProfile():(profiles()[activeSport]||null)}
-function rating(p){var a=Object.values((p&&p.attrs)||{}).map(Number).filter(Number.isFinite);return a.length?Math.round(a.reduce(function(x,y){return x+y},0)/a.length):70}
+var NFL_RATING_WEIGHTS={
+ QB:{'Throw Power':15,'Short Accuracy':20,'Deep Accuracy':20,'Throw on Run':10,'Awareness':15,'Speed':5,'Acceleration':5,'Carrying':5,'Stamina':5},
+ WR:{'Catching':25,'Route Running':20,'Speed':15,'Acceleration':10,'Awareness':15,'Stamina':10,'Carrying':5},
+ RB:{'Carrying':25,'Speed':20,'Acceleration':15,'Awareness':15,'Stamina':10,'Catching':10,'Route Running':5},
+ TE:{'Catching':25,'Route Running':15,'Speed':15,'Acceleration':10,'Awareness':15,'Stamina':10,'Carrying':10},
+ LB:{'Tackling':25,'Awareness':20,'Speed':15,'Acceleration':10,'Stamina':15,'Catching':5,'Carrying':5,'Route Running':5},
+ CB:{'Speed':25,'Acceleration':20,'Catching':20,'Awareness':15,'Tackling':10,'Stamina':5,'Route Running':5},
+ S:{'Awareness':25,'Tackling':20,'Speed':15,'Acceleration':10,'Catching':15,'Stamina':10,'Route Running':5},
+ DL:{'Tackling':30,'Awareness':20,'Stamina':20,'Speed':10,'Acceleration':10,'Carrying':5,'Catching':5},
+ OL:{'Awareness':25,'Stamina':20,'Tackling':20,'Speed':10,'Acceleration':10,'Carrying':5,'Catching':5}
+};
+function averageRating(attrs){var a=Object.keys(attrs||{}).map(function(k){return Number(attrs[k])}).filter(Number.isFinite);return a.length?Math.round(a.reduce(function(x,y){return x+Math.max(0,Math.min(99,y))},0)/a.length):70}
+function rating(p){
+ if(!p)return 70;
+ var attrs=p.attrs||{},sport=p.sport||activeSport,pos=String(p.position||'').toUpperCase(),weights=sport==='nfl'?NFL_RATING_WEIGHTS[pos]:null;
+ if(!weights)return averageRating(attrs);
+ var total=0,weightTotal=0;
+ Object.keys(weights).forEach(function(key){var value=Number(attrs[key]);if(Number.isFinite(value)){var weight=weights[key];total+=Math.max(0,Math.min(99,value))*weight;weightTotal+=weight}});
+ return weightTotal?Math.round(total/weightTotal):averageRating(attrs);
+}
+window.ERCareerRatings={rating:rating,average:averageRating,weights:NFL_RATING_WEIGHTS};
 function lengthFor(sp,p){var x=window.ERPro&&window.ERPro.getSports?window.ERPro.getSports()[sp]:null;return x&&x.length&&typeof x.length==='object'?(x.length[p&&p.level]||x.length.pro||INFO[sp].length):INFO[sp].length}
 function salary(p){var base={nba:1.2,nfl:.9,soccer:1.1,mlb:.8}[p.sport]||1;return Math.max(.7,Math.round(base*Math.pow(Math.max(60,rating(p))/75,2)*10)/10)}
 function makeDepth(sp,p){var rows=[];INFO[sp].positions.forEach(function(pos,i){rows.push({id:sp+pos+'1',pos:pos,name:pos===p.position?p.name:FIRST[(i*3+2)%20]+' '+LAST[(i*5+1)%20],rating:Math.max(60,rating(p)-2+i%4),starter:true});rows.push({id:sp+pos+'2',pos:pos,name:FIRST[(i*5+7)%20]+' '+LAST[(i*7+4)%20],rating:65+(i*7)%19,starter:false})});return rows}
