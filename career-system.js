@@ -34,6 +34,7 @@ var NFL_RATING_WEIGHTS={
 function averageRating(attrs){var a=Object.keys(attrs||{}).map(function(k){return Number(attrs[k])}).filter(Number.isFinite);return a.length?Math.round(a.reduce(function(x,y){return x+Math.max(0,Math.min(99,y))},0)/a.length):70}
 function rating(p){
  if(!p)return 70;
+ if(window.ERPro&&typeof window.ERPro.getOverall==='function')return window.ERPro.getOverall(p);
  var attrs=p.attrs||{},sport=p.sport||activeSport,pos=String(p.position||'').toUpperCase(),weights=sport==='nfl'?NFL_RATING_WEIGHTS[pos]:null;
  if(!weights)return averageRating(attrs);
  var total=0,weightTotal=0;
