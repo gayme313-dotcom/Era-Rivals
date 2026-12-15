@@ -29,7 +29,7 @@ var NFL_RATING_WEIGHTS={
  CB:{'Speed':25,'Acceleration':20,'Catching':20,'Awareness':15,'Tackling':10,'Stamina':5,'Route Running':5},
  S:{'Awareness':25,'Tackling':20,'Speed':15,'Acceleration':10,'Catching':15,'Stamina':10,'Route Running':5},
  DL:{'Tackling':30,'Awareness':20,'Stamina':20,'Speed':10,'Acceleration':10,'Carrying':5,'Catching':5},
- OL:{'Awareness':25,'Stamina':20,'Tackling':20,'Speed':10,'Acceleration':10,'Carrying':5,'Catching':5}
+ OL:{'Awareness':25,'Stamina':20,'Tackling':20,'Speed':10,'Acceleration':10,'Carrying':5,'Catching':5,'Route Running':5}
 };
 function averageRating(attrs){var a=Object.keys(attrs||{}).map(function(k){return Number(attrs[k])}).filter(Number.isFinite);return a.length?Math.round(a.reduce(function(x,y){return x+Math.max(0,Math.min(99,y))},0)/a.length):70}
 function rating(p){
