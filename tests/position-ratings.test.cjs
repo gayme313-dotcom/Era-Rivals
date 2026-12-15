@@ -55,4 +55,11 @@ test('non-football career ratings preserve the existing average formula',()=>{
 test('unknown positions safely fall back to the average',()=>{
  assert.equal(api.rating({sport:'nfl',position:'P',attrs:{A:60,B:80}}),70);
 });
+
+test('career mode delegates to the shared player-builder overall when available',()=>{
+ window.ERPro={getOverall:()=>88};
+ assert.equal(api.rating(player('QB')),88);
+ window.ERPro=null;
+});
+
 console.log('ALL POSITION RATING CHECKS PASSED');
