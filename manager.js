@@ -440,7 +440,7 @@ function completeSeason(s,title=false){
  if(title){s.legacyPoints+=1500;s.gmPoints+=300;awards.push(sport==='soccer'?'LEAGUE CHAMPIONS':'ERA CUP CHAMPIONS');s.roster.forEach(p=>{p.careerPoints+=250;p.awards.push('Champion')})}
  const target=Math.ceil(gamesIn(s)*.5),met=s.record.w>=target;
  if(met){s.gmPoints+=150;awards.push('Board objective achieved');feed(s,'Board objective met: +150 GM points.')}
- s.seasonHistory.unshift({season:s.season,year:s.year,record:s.record.w+'-'+s.record.l+(s.record.d?'-'+s.record.d:''),title,mvp:mvp?.name||null,awards});
+ s.seasonHistory.unshift({standings:rankedTeams(s).map(team=>({team,...s.standings[team]})),season:s.season,year:s.year,record:s.record.w+'-'+s.record.l+(s.record.d?'-'+s.record.d:''),title,mvp:mvp?.name||null,awards});
  feed(s,'Season '+s.season+' complete. '+(title?'CHAMPIONS! ': '')+awards.join(' · '));
  window.ERFranchise.onSeasonEnd(s,title,franchiseEnv(s));
  s.offseason=true;s.pending=null;s.playoffs=null;s.tradeNegotiation=null;
@@ -449,7 +449,7 @@ function completeSeason(s,title=false){
 }
 function advanceSeason(){
  const s=getSave();if(!s||!s.offseason)return;if(s.fo?.owner.status==='fired'){page='franchise';franchiseView.tab='overview';render();notify('Accept a job offer before next season.');return}
- s.draftPicks=makeDraftPicks(s.season+1);s.tradeNegotiation=null;s.season++;s.year++;s.week=0;s.leagueChampion=null;s.record={w:0,l:0,d:0};s.offseason=false;s.trainingPoints+=3;s.chemistry=Math.min(99,s.chemistry+4);s.preparation=null;s.playoffs=null;s.seasonDrafts=0;s.schedule=null;
+ s.draftPicks=makeDraftPicks(s.season+1);s.tradeNegotiation=null;s.season++;s.year++;s.week=0;s.leagueChampion=null;s.record={w:0,l:0,d:0};s.offseason=false;s.trainingPoints+=3;s.chemistry=Math.min(99,s.chemistry+4);s.preparation=null;s.playoffs=null;s.seasonDrafts=0;s.schedule=null;s.headToHead={};
  s.roster.forEach(p=>{if(p.potential>p.overall&&p.age<30&&Math.random()<.65)p.overall++;if(p.age>32&&Math.random()<.4)p.overall=Math.max(55,p.overall-1);if(p.contractYears===0)p.morale=Math.max(35,p.morale-10)});
  Object.keys(s.standings).forEach(t=>s.standings[t]={w:0,l:0,d:0,ovr:t===s.team?teamOvr(s):clamp(s.standings[t].ovr+Math.round(rand(-2,2)),65,98)});
  window.ERFranchise.nextSeason(s,franchiseEnv(s));ensureSeason(s);feed(s,'Season '+s.season+' begins. Review contracts and prepare your squad.');persist();render();notify('New season started.');
@@ -585,7 +585,7 @@ function renderScouting(s){
 function renderProspects(s,pos){return draftPool(s,pos).filter(p=>!s.roster.some(x=>x.name===p.name)).slice(0,12).map((p,i)=>'<div class="market-row"><div><b>'+esc(p.name)+'</b><small>'+pos+' · '+esc(p.team)+' · '+p.base+' OVR · '+esc(p.source)+'</small></div><button data-draft="'+esc(p.name)+'" data-pos="'+pos+'" '+(s.seasonDrafts>=2?'disabled':'')+'>DRAFT</button></div>').join('')}
 function renderStandings(s){
  const rows=rankedTeams(s).map(team=>({team,...s.standings[team]}));
- return renderSeasonPath(s)+'<div class="page-heading"><div><span class="eyebrow">LEAGUE OFFICE / SEASON '+s.season+'</span><h1>THE STANDINGS.</h1><p>Every result moves the table. Your decisions shape the race.</p></div></div><section class="panel"><div class="table-head"><span>#</span><span>TEAM</span><span>W</span><span>L</span><span>D</span><span>OVR</span></div>'+rows.map((r,i)=>'<div class="standing-row '+(r.team===s.team?'user-team':'')+'"><b class="rank">'+(i+1)+'</b><span>'+esc(r.team)+(r.team===s.team?' <small>YOUR TEAM</small>':'')+'</span><b>'+r.w+'</b><b>'+r.l+'</b><b>'+r.d+'</b><b>'+r.ovr+'</b></div>').join('')+'</section><div class="button-row"><button class="btn primary" data-action="sim-five" '+(s.offseason?'disabled':'')+'>SIMULATE 5 GAMES</button><button class="btn ghost" data-action="sim-rest" '+(s.offseason?'disabled':'')+'>SIMULATE REST OF SEASON</button></div>';
+ return renderSeasonPath(s)+'<div class="page-heading"><div><span class="eyebrow">LEAGUE OFFICE / SEASON '+s.season+'</span><h1>THE STANDINGS.</h1><p>Every result moves the table. Your decisions shape the race.</p></div></div><section class="panel"><div class="table-head"><span>#</span><span>TEAM</span><span>W</span><span>L</span><span>D</span><span>'+(s.sport==='soccer'?'PTS':'DIFF')+'</span></div>'+rows.map((r,i)=>'<div class="standing-row '+(r.team===s.team?'user-team':'')+'"><b class="rank">'+(i+1)+'</b><span>'+esc(r.team)+(r.team===s.team?' <small>YOUR TEAM</small>':'')+'</span><b>'+r.w+'</b><b>'+r.l+'</b><b>'+r.d+'</b><b>'+(s.sport==='soccer'?3*r.w+r.d:(r.pf||0)-(r.pa||0))+'</b></div>').join('')+'</section><div class="button-row"><button class="btn primary" data-action="sim-five" '+(s.offseason?'disabled':'')+'>SIMULATE 5 GAMES</button><button class="btn ghost" data-action="sim-rest" '+(s.offseason?'disabled':'')+'>SIMULATE REST OF SEASON</button></div>';
 }
 function hallEntries(s,pos){
  const list=(LEGENDS[sport][pos]||[]).map(x=>({name:x[0],team:x[1],score:x[2]*18+450,real:true}));
@@ -771,7 +771,7 @@ function ensureSeason(s){
  if(!s.engineVersion){s.engineVersion=2;Object.entries(s.standings).forEach(([t,r])=>{if(t===s.team)return;const games=r.w+r.l+r.d,rate=games?r.w/games:.5;r.w=Math.round(rate*s.week);r.d=0;r.l=s.week-r.w});}
 }
 function nextOpponent(s){if(s.offseason)return 'Season complete';if(s.playoffs){const pair=s.playoffs.pairs.find(p=>p.includes(s.team));return pair?.find(t=>t!==s.team)||'Final'}const pair=s.schedule?.[s.week]?.find(p=>p.includes(s.team));return pair?.find(t=>t!==s.team)||Object.keys(s.standings).find(t=>t!==s.team)}
-function leagueResult(s,a,b,x,y){s.lastRoundResults=s.lastRoundResults||[];s.lastRoundResults.push({a,b,x,y});const ra=s.standings[a],rb=s.standings[b];if(x>y){ra.w++;rb.l++}else if(x<y){ra.l++;rb.w++}else{ra.d++;rb.d++}}
+function leagueResult(s,a,b,x,y){const ra0=s.standings[a],rb0=s.standings[b];for(const [r,scored,allowed] of [[ra0,x,y],[rb0,y,x]]){r.pf=(r.pf||0)+scored;r.pa=(r.pa||0)+allowed;}s.headToHead=s.headToHead||{};for(const [t,o,scored,allowed] of [[a,b,x,y],[b,a,y,x]]){const row=(s.headToHead[t]||={});const h=(row[o]||={w:0,l:0,d:0});h[scored>allowed?'w':scored<allowed?'l':'d']++;}s.lastRoundResults=s.lastRoundResults||[];s.lastRoundResults.push({a,b,x,y});const ra=s.standings[a],rb=s.standings[b];if(x>y){ra.w++;rb.l++}else if(x<y){ra.l++;rb.w++}else{ra.d++;rb.d++}}
 function resolveTie(x,y){
  if(sport==='soccer'||x!==y)return [x,y];
  const bonus=sport==='nfl'?(Math.random()<.72?3:7):sport==='nba'?(Math.random()<.65?2:3):1;
@@ -785,7 +785,7 @@ function simulatePair(s,a,b){
 function updateLeagueRound(s,opponent,home,away){s.lastRoundResults=[];
  for(const [a,b] of s.schedule[s.week]||[]){if(a===s.team)leagueResult(s,a,b,home,away);else if(b===s.team)leagueResult(s,a,b,away,home);else{const [x,y]=simulatePair(s,a,b);leagueResult(s,a,b,x,y)}}s.standings[s.team].ovr=teamOvr(s);
 }
-function rankedTeams(s){return Object.keys(s.standings).sort((a,b)=>{const x=s.standings[a],y=s.standings[b];return (sport==='soccer'?(y.w*3+y.d)-(x.w*3+x.d):y.w-x.w)||x.l-y.l||y.ovr-x.ovr||a.localeCompare(b)})}
+function rankedTeams(s){const sp=s.sport||sport,rate=r=>(r.w+.5*r.d)/Math.max(1,r.w+r.l+r.d),primary=r=>sp==='soccer'?3*r.w+r.d:rate(r),diff=r=>(r.pf||0)-(r.pa||0);const teams=Object.keys(s.standings);const groups=new Map();for(const t of teams){const k=primary(s.standings[t]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)}return teams.sort((a,b)=>{const x=s.standings[a],y=s.standings[b],k=primary(x),p=primary(y)-k;if(p)return p;const group=groups.get(k);let h=0;if(group.length===2){const ab=s.headToHead?.[a]?.[b],ba=s.headToHead?.[b]?.[a];if(ab&&ba)h=rate(ba)-rate(ab)}return (sp==='soccer'?diff(y)-diff(x)|| (y.pf||0)-(x.pf||0)||h:h||diff(y)-diff(x))||a.localeCompare(b)})}
 function playoffLabel(s){return s.playoffs?.pairs?.length===1?'CHAMPIONSHIP':s.playoffs?.pairs?.length===2?'SEMIFINAL':'QUARTERFINAL'}
 function endRegularSeason(s){
  const table=rankedTeams(s),count=s.fo?.rules?.playoffTeams??(sport==='soccer'?0:8);if(!count){s.leagueChampion=table[0];completeSeason(s,table[0]===s.team);return}
