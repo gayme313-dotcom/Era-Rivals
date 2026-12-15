@@ -101,3 +101,17 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 - Existing career saves are unchanged; no save migration was introduced.
 - Automated verification: GitHub Actions run `49439581336` completed successfully on `e33b1e5da23eb9510843dd74aae976d2fbf2a2d9`, including `node --check pro.js`, existing manager/franchise/recruiting suites, and `tests/position-ratings.test.cjs`.
 - Remaining completion gate: manually inspect in-game OVR, salary, depth-chart and win-probability effects before merging into `main`.
+
+## ER-INJ-01 — Injury and recovery reliability
+
+**Status:** Implementation and regression tests committed on `era-rivals-next`; automated verification pending.
+
+- Standardized injury duration as whole missed games, clamped to a safe 0–10 game range.
+- Centralized injury application and recovery ticking in `manager.js`; injured players are removed from the starting lineup when an injury is applied.
+- Kept the game-count semantics explicit: a player with two games remaining misses two complete fixtures and is eligible again for the following fixture.
+- Normalized older/imported save injury values safely rather than breaking otherwise valid careers.
+- Applied the same injury normalization to franchise player records, player availability, box-score eligibility and early-return actions.
+- Early-return setback risk is consumed only after the player actually appears; a bench player does not silently burn the risk check.
+- Regression coverage added to `tests/manager.test.cjs` for all four sports, exact missed-game timing, no stats while injured, safe legacy-save normalization, and injury boundaries.
+- Regression coverage added to `tests/franchise.test.cjs` for franchise injury normalization and one-time early-return setbacks.
+- Automated verification required: `node --check manager.js`, `node --check franchise-engine.js`, `node tests/manager.test.cjs`, and `node tests/franchise.test.cjs`.
