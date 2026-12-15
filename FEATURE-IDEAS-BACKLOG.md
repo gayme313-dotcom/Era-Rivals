@@ -90,7 +90,7 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 
 ## ER-RAT-01A — Position-specific football career ratings
 
-**Status:** Implementation committed on `era-rivals-next`; automated verification pending for latest commit.
+**Status:** Implemented on `era-rivals-next`; GitHub Actions validation passed on commit `e33b1e5da23eb9510843dd74aae976d2fbf2a2d9` (run `49439581336`).
 
 - Replaced the generic football average in both `pro.js` (player builder / in-game OVR) and `career-system.js` with shared position-weighted NFL ratings for QB, WR, RB, TE, LB, CB, S, DL and OL.
 - Career mode delegates to `window.ERPro.getOverall()` when the player builder is loaded, keeping salary, awards, win probability and displayed career OVR aligned with the builder.
@@ -99,4 +99,5 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 - Added `tests/position-ratings.test.cjs`, added `node --check pro.js`, and included the regression suite in `.github/workflows/deploy-pages.yml`.
 - Important limitation: the current NFL player builder does not expose all position-specific attributes such as blocking, pass rush, man/zone coverage or strength. DL/OL and defensive ratings are therefore provisional approximations until the attribute model is expanded.
 - Existing career saves are unchanged; no save migration was introduced.
-- Completion gate: CI passes the new rating suite and existing manager/franchise/career checks; manually inspect in-game OVR, salary, depth chart and win-probability effects before merging.
+- Automated verification: GitHub Actions run `49439581336` completed successfully on `e33b1e5da23eb9510843dd74aae976d2fbf2a2d9`, including `node --check pro.js`, existing manager/franchise/recruiting suites, and `tests/position-ratings.test.cjs`.
+- Remaining completion gate: manually inspect in-game OVR, salary, depth-chart and win-probability effects before merging into `main`.
