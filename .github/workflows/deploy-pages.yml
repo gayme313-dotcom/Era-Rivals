@@ -41,6 +41,7 @@ jobs:
           PY
           node --check /tmp/draft-inline.js
           node --check draft-player-pools.js
+          node --check pro.js
           node --check manager.js
           node --check recruiting-center.js
           node tests/recruiting-center.test.cjs
