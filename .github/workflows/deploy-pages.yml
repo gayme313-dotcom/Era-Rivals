@@ -44,6 +44,7 @@ jobs:
           node --check manager.js
           node --check recruiting-center.js
           node tests/recruiting-center.test.cjs
+          node tests/position-ratings.test.cjs
           node --check living-league.js
           node --check universe-reset.js
           node --check team-rosters.js
