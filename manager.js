@@ -190,7 +190,10 @@ function feed(s,msg){s.feed.unshift('S'+s.season+' · '+msg);s.feed=s.feed.slice
 
 function emptyPlayerStats(){return {appearances:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,passYards:0,passTD:0,interceptions:0,rushYards:0,rushTD:0,recYards:0,recTD:0,tackles:0,sacks:0,fieldGoals:0,goals:0,shots:0,keeperSaves:0,cleanSheets:0,hits:0,homeRuns:0,rbi:0,runs:0,stolenBases:0,pitcherStrikeouts:0,battingStrikeouts:0,inningsPitched:0,pitcherWins:0,pitcherSaves:0}}
 function normalizePlayerStats(source){const out=emptyPlayerStats();Object.keys(out).forEach(k=>{const n=Number(source?.[k]);out[k]=Number.isFinite(n)&&n>=0?Math.round(n*10)/10:0});return out}
-function ensurePlayerStats(p){p.seasonStats=normalizePlayerStats(p.seasonStats);p.careerStats=normalizePlayerStats(p.careerStats);p.seasonHistory=Array.isArray(p.seasonHistory)?p.seasonHistory:[];return p}
+function normalizeInjuryGames(value){const n=Number(value);return Number.isFinite(n)?Math.min(10,Math.max(0,Math.floor(n))):0}
+function setInjury(p,games){p.injured=normalizeInjuryGames(games);if(p.injured)p.starter=false;return p.injured}
+function tickInjury(p){const remaining=normalizeInjuryGames(p.injured);p.injured=Math.max(0,remaining-1);return remaining>0&&p.injured===0}
+function ensurePlayerStats(p){p.seasonStats=normalizePlayerStats(p.seasonStats);p.careerStats=normalizePlayerStats(p.careerStats);p.seasonHistory=Array.isArray(p.seasonHistory)?p.seasonHistory:[];p.injured=normalizeInjuryGames(p.injured);return p}
 function statAdd(p,key,value){if(!value)return;ensurePlayerStats(p);p.seasonStats[key]=Math.round((p.seasonStats[key]+value)*10)/10;p.careerStats[key]=Math.round((p.careerStats[key]+value)*10)/10}
 function rint(min,max){return Math.floor(rand(min,max+1))}
 function recordPlayerGameStats(p,forScore,againstScore,win,draw){
@@ -299,7 +302,7 @@ function renderTradeNegotiation(s){
  return '<section class="panel trade-response"><div class="panel-top"><div><span class="eyebrow">TRADE NEGOTIATION · ROUND '+n.round+'</span><h2>'+status+'</h2></div><span class="status-pill">WEEK '+s.week+' / '+n.deadlineWeek+' DEADLINE</span></div><p class="muted">'+esc(n.message)+'</p><div class="market-row"><b>'+esc(n.targetTeam)+' · '+esc(n.targetName)+'</b><strong>'+n.offerValue+' / '+n.targetValue+' VALUE</strong></div>'+(counter?'<p class="fineprint">Their request: '+esc(s.draftPicks.find(p=>p.id===n.counterPick)?.label||'additional draft capital')+'. You can change the checked players and picks above, then send a counteroffer.</p>':'')+'<div class="button-row">'+(accepted?'<button class="btn primary" data-action="accept-trade">CONFIRM TRADE</button>':counter?'<button class="btn primary" data-action="accept-counter">ACCEPT COUNTER</button><button class="btn ghost" data-action="counter-trade">COUNTER BACK</button>':'')+'<button class="btn ghost" data-action="reject-trade">'+(done?'DISMISS':'WALK AWAY')+'</button></div></section>';
 }
 
-function starters(s){return s.roster.filter(p=>p.starter&&!p.injured&&!p.development)}
+function starters(s){return s.roster.filter(p=>p.starter&&normalizeInjuryGames(p.injured)===0&&!p.development)}
 function teamPower(s){const a=starters(s);if(!a.length)return 60;const avg=a.reduce((n,p)=>n+p.overall,0)/a.length;const morale=s.roster.reduce((n,p)=>n+p.morale,0)/Math.max(1,s.roster.length);const fatigue=a.reduce((n,p)=>n+p.fatigue,0)/a.length;const required=Object.values(STARTERS[sport]).reduce((n,v)=>n+v,0);const vacancies=Math.max(0,required-a.length);return avg-vacancies*1.8+(s.chemistry-70)*.075+(morale-70)*.035-(fatigue-20)*.08+(window.ERFranchise.bonus(s)||0)}
 function tacticBonus(s){const t=s.tactics,active=starters(s),avg=teamOvr(s),fit=(positions)=>{const group=active.filter(p=>positions.includes(p.pos));return group.length?(group.reduce((n,p)=>n+p.overall,0)/group.length-avg)*.3: -2};let b=0;
  if(/Air Raid|West Coast/.test(t.off))b+=fit(['QB','WR','TE']);
@@ -408,14 +411,14 @@ function finishMatch(s,pending,choice,silent=false){
  [home,away]=resolveTie(home,away);
  const win=home>away,draw=home===away,post=!!s.playoffs;
  if(!post){updateLeagueRound(s,pending.opponent,home,away);if(win)s.record.w++;else if(draw)s.record.d++;else s.record.l++;s.week++;if(s.tradeNegotiation&&['accepted','counter'].includes(s.tradeNegotiation.status)&&s.week>s.tradeNegotiation.deadlineWeek){s.tradeNegotiation.status='expired';s.tradeNegotiation.message='The trade deadline passed before you confirmed the deal.';feed(s,'Trade talks with '+s.tradeNegotiation.targetTeam+' expired at the deadline.')}}
-  const active=starters(s),activeIds=new Set(active.map(p=>p.id)),availableIds=s.roster.filter(p=>!p.injured&&!p.development).map(p=>p.id);
+  const active=starters(s),activeIds=new Set(active.map(p=>p.id)),availableIds=s.roster.filter(p=>normalizeInjuryGames(p.injured)===0&&!p.development).map(p=>p.id);
  const mvp=active.filter(p=>sport!=='nfl'||!['OL','K','P'].includes(p.pos)).map(p=>({p,score:p.overall+rand(0,12)})).sort((a,b)=>b.score-a.score)[0]?.p;
  s.roster.forEach(p=>{
   const played=activeIds.has(p.id);
-  if(p.injured>0){p.injured--;if(!p.injured)feed(s,p.name+' cleared to return.');}
+  if(tickInjury(p))feed(s,p.name+' cleared to return.');
   if(played){p.games++;if(!s.fo)recordPlayerGameStats(p,home,away,win,draw);p.careerPoints+=win?9:4;p.fatigue=Math.min(100,Math.max(0,p.fatigue+window.ERFranchise.fatigueCost(p,Math.floor(rand(5,11))+(choice[4]||0)*.3-6)));p.morale=clamp(p.morale+(win?3:draw?1:-3),30,100)}
   else p.fatigue=Math.max(0,p.fatigue-12);
-  if(played&&p.fatigue>65&&Math.random()<.04){p.injured=2+Math.floor(rand(0,3));p.starter=false;feed(s,p.name+' is out for '+p.injured+' games.');}
+  if(played&&p.fatigue>65&&Math.random()<.04){const games=setInjury(p,2+Math.floor(rand(0,3)));feed(s,p.name+' is out for '+games+' games.');}
  });
  if(mvp){mvp.careerPoints+=win?22:10;if(win){mvp.awards.push('Player of the Match');s.trainingPoints++}}
  s.chemistry=clamp(s.chemistry+(win?2:draw?1:-1),35,99);s.morale=clamp(s.morale+(win?3:draw?1:-3),30,100);s.fanSupport=clamp(s.fanSupport+(win?2:draw?0:-2),15,100);s.gmRep=clamp(s.gmRep+(win?1:draw?0:-1),0,100);
@@ -470,7 +473,7 @@ function trainTeam(){
 function toggleStarter(id){
  const s=getSave();if(!s||s.pending)return;const p=s.roster.find(x=>x.id===id);if(!p)return;
  if(p.development){notify('Recall this player from development first.');return}
- if(p.injured){notify('This player needs '+p.injured+' more games to recover.');return}
+ p.injured=normalizeInjuryGames(p.injured);if(p.injured){notify('This player needs '+p.injured+' more games to recover.');return}
  if(p.starter)p.starter=false;else{const same=s.roster.filter(x=>x.pos===p.pos&&x.starter).sort((a,b)=>a.overall-b.overall);if(same.length>=(STARTERS[sport][p.pos]||1))same[0].starter=false;p.starter=true}
  persist();render();
 }
