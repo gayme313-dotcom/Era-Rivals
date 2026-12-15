@@ -102,3 +102,8 @@ The backend and game integration are configured. Email delivery/sign-in has not 
 ## Dynasty HQ update
 
 The Front Office now includes 32 connected franchise features and invite-only friends' leagues. Open **Dynasty HQ** in a career, or expand **Career options** when starting a new save for rebuilds, historical-inspired scenarios, expansion and custom rules. See [the feature guide](FRANCHISE-FEATURES.md) for controls, behavior, shared-league limits and verification.
+
+
+### Position-specific football career ratings
+
+The career layer now calculates NFL overall ratings using position-specific weights for QB, WR, RB, TE, LB, CB, S, DL and OL. Non-football ratings and unsupported positions retain the legacy average. The first implementation uses the current builder attribute set; deeper blocking, coverage, pass-rush and strength attributes remain a follow-up data-model task. See `tests/position-ratings.test.cjs`.
