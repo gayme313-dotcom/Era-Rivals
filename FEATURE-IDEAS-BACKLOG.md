@@ -86,3 +86,16 @@ For each step, record the exact changed paths and commit, tests run, expected vs
 - Includes fictional high-school prospects, position/star filters, week-by-week simulated game statistics, attend-game reports, scout assignments, progressive attribute disclosure, interviews, scholarship offers, and program-interest tracking.
 - Data is local to the browser for this prototype. Supabase persistence, real historical youth data, live animated match viewing, multi-sport recruiting and complete coach conversations remain unimplemented.
 - Verification: `node --check recruiting-center.js` and `node tests/recruiting-center.test.cjs` required before marking complete.
+
+
+## ER-RAT-01A — Position-specific football career ratings
+
+**Status:** Implementation committed on `era-rivals-next`; CI verification pending.
+
+- Replaced the generic football career average with position-weighted NFL ratings for QB, WR, RB, TE, LB, CB, S, DL and OL.
+- The rating uses existing player-builder attributes, clamps used values to 0–99, renormalizes available mapped attributes, and retains the legacy average for non-football sports and unsupported positions.
+- Added `window.ERCareerRatings` as a small deterministic test surface.
+- Added `tests/position-ratings.test.cjs` and included it in `.github/workflows/deploy-pages.yml`.
+- Important limitation: the current NFL player builder does not expose all position-specific attributes such as blocking, pass rush, man/zone coverage or strength. DL/OL and defensive ratings are therefore provisional approximations until the attribute model is expanded.
+- Existing career saves are unchanged; no save migration was introduced.
+- Completion gate: CI passes the new rating suite and existing manager/franchise/career checks; manually inspect in-game OVR, salary, depth chart and win-probability effects before merging.
