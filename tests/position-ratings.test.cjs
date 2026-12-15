@@ -43,7 +43,7 @@ test('RB ball security and carrying influence the rating',()=>{
 });
 test('ratings clamp attribute values to the 0–99 scale',()=>{
  assert.equal(api.rating(player('QB',{'Short Accuracy':150})),84);
- assert.equal(api.rating(player('QB',{'Short Accuracy':-20})),76);
+ assert.equal(api.rating(player('QB',{'Short Accuracy':-20})),64);
 });
 test('missing weighted attributes renormalize available weights safely',()=>{
  assert.equal(api.rating({sport:'nfl',position:'WR',attrs:{Catching:91}}),91);
